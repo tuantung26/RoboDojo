@@ -145,6 +145,8 @@ Hai schema dưới đây là phần `parameters` mà agent gửi cho VLM, lượ
 }
 ```
 
+
+
 Đây là tham số của `move_eef`. `targets` có thể dùng các tiền tố `left_` và `right_` với `x`, `y`, `z`, `pitch_deg`, `roll_deg`, `yaw_deg` và `gripper`. Tọa độ là vị trí tuyệt đối trong scene, tính bằng mét. Góc tính bằng độ từ tư thế gắp thẳng xuống. Adapter kiểm tra tên trường, số hữu hạn và giới hạn từng trường khi chạy. Nếu yêu cầu cả pose lẫn gripper, planner tạo pha di chuyển tay trước rồi mới điều khiển gripper. [Schema và xử lý `move_eef`](XPolicyLab/policy/GPT_6_Astra_Direct_EEF/policy.py#L115) · [Tên các trường](XPolicyLab/policy/GPT_6_Astra_Direct_EEF/pose.py#L64)
 
 ```json
@@ -165,13 +167,6 @@ Hai tay X5 có **14 trường mục tiêu khả dụng** trong `move_eef`. Một
 ### Cấu hình API để chạy GPT-6 Astra
 
 API được cấu hình bằng biến môi trường trên **máy và trong tiến trình chạy simulator**. `inspect/deploy.py` đọc môi trường rồi truyền vào agent, còn `inspect/policy.py` chọn client và đọc cấu hình API. `deploy.yml` giữ cấu hình adapter cho harness, gồm `action_type: joint` và `eval_batch: false`. [Đọc biến môi trường](XPolicyLab/policy/GPT_6_Astra_Direct_EEF/inspect/deploy.py#L531) · [Cấu hình client API](XPolicyLab/policy/GPT_6_Astra_Direct_EEF/inspect/policy.py#L244) · [Cấu hình adapter](XPolicyLab/policy/GPT_6_Astra_Direct_EEF/deploy.yml)
-
-| Biến | Dùng để làm gì |
-|---|---|
-| `ARK_API_KEY` | Key cho endpoint tương ứng. Client mặc định còn đọc `ARK_API_KEY_BACKUP` nếu có |
-| `L4_INSPECT_PLANNER` | Mặc định `astra`, chọn model ID `gpt-6-astra`. Giá trị khác có sẵn là `gpt55` |
-| `L4_INSPECT_BASE_URL` | Ghi đè endpoint khi bên cấp key yêu cầu |
-| `L4_INSPECT_MODEL`, `L4_INSPECT_API_STYLE`, `L4_INSPECT_API_VERSION` | Ghi đè model ID, kiểu API hoặc phiên bản API tùy endpoint |
 
 Ví dụ từ thư mục gốc bằng Bash, khi đã cài môi trường `uv`, tải asset và có key phù hợp:
 
@@ -207,12 +202,5 @@ eval_result/RoboDojo/<task>/<policy>/<config>/<seed>_<additional_info>/<run_id>/
 - Khi monitor phát hiện PhysX hỏng cục bộ, vòng lặp có thể bỏ layout lỗi và lấy layout thay thế. Với lỗi nghiêm trọng, [`main.py`](src/eval_client/main.py#L211) và [`eval_policy.sh`](scripts/eval_policy.sh#L146) có đường khởi động lại với cùng run ID. Manifest giúp khôi phục bộ đếm và bỏ qua layout đã hoàn tất hoặc bị loại.
 - [`summarize_result.py`](scripts/internal/summarize_result.py) đọc các kết quả đã ghi để tổng hợp theo policy, task, seed và nhóm năng lực. Nó cũng kiểm tra video cho những run được chọn.
 
-## 7. Thứ tự đọc code cho người mới
-
-1. Đọc [README](README.md) và [CLI](scripts/README.md) để biết repo nhận gì và tạo gì.
-2. Mở [`main.py`](src/eval_client/main.py#L254) để theo cấu hình và vòng lặp batch, rồi mở [`EvalEnv`](src/eval_client/eval_env.py#L43) để theo episode.
-3. Chọn một task cụ thể như [`stack_blocks.py`](task/RoboDojo/tasks/stack_blocks.py) và [YAML tương ứng](task/RoboDojo/config/stack_blocks.yml). Theo chỉ dẫn, đối tượng, luật thành công và điểm tiến độ.
-4. Chọn adapter. Bắt đầu ở `deploy.py` để biết episode được điều phối ra sao, rồi lần sang `model.py` hoặc lớp agent thực tế. Với Astra, theo `_policy_factory()` → `act()` → `_handle_motion()` → `take_action()`.
-5. Từ `take_action()`, lần xuống `ControlManager`, `RobotManager` và bước vật lý. Quay lên `run_eval()` để thấy kết quả được lưu và tổng hợp.
 
 Phạm vi của report là repo RoboDojo và các điểm nối với submodule trong checkout. Các luồng được đối chiếu tĩnh qua mã nguồn và adapter đại diện. Report chưa xác minh từng model bằng một lượt chạy Isaac Sim.
